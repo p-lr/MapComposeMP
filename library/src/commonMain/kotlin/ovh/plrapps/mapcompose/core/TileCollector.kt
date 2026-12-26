@@ -93,7 +93,8 @@ internal class TileCollector(
     ) = launch(workerDispatcher) {
 
         val layerIds = layers.map { it.id }
-        val paint = Paint()
+        /* Use lazy, to ensure that we create Paint object **after** compose has started */
+        val paint by lazy(LazyThreadSafetyMode.NONE) { Paint() }
         val workerData = makeWorkerData()
 
         for (spec in tilesToDownload) {
