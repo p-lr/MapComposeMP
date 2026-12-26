@@ -39,6 +39,9 @@ internal actual fun Source.decodeOverlay(
     subSamplingRatio: Int,
     workerData: WorkerData
 ): ImageBitmap? {
+    /* The previous overlay is already drawn. Free its native pixels now, even if the decoding below
+     * fails, rather than when the GC runs. */
+    previousLayer?.closeOverlay()
     val bitmap = decodeImage(this.readByteArray(), subSamplingRatio) ?: return null
     bitmap.setImmutable()
     return bitmap.asComposeImageBitmap()
@@ -48,8 +51,19 @@ internal actual fun processFinalImage(
     currentImage: ImageBitmap,
     previousLayer: ImageBitmap?
 ): ImageBitmap {
+    /* The last overlay is already drawn */
+    previousLayer?.closeOverlay()
     currentImage.asSkiaBitmap().setImmutable()
     return currentImage
+}
+
+/**
+ * When an overlay fails to decode, the worker keeps its reference on the previous one, which is
+ * already closed. Closing a bitmap twice throws.
+ */
+private fun ImageBitmap.closeOverlay() {
+    val bitmap = asSkiaBitmap()
+    if (!bitmap.isClosed) bitmap.close()
 }
 
 /**
