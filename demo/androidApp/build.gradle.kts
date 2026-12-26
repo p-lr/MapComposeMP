@@ -25,7 +25,11 @@ val generatedComposeResources = layout.buildDirectory.dir("generated/composeReso
 android {
     sourceSets["main"].assets.directories.add(generatedComposeResources.absolutePath)
     namespace = "ovh.plrapps.mapcomposemp.demo.android"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "ovh.plrapps.mapcomposemp.demo"
@@ -51,7 +55,9 @@ android {
 }
 
 afterEvaluate {
-    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    tasks.matching {
+        (it.name.startsWith("merge") && it.name.endsWith("Assets")) || it.name.contains("lint", ignoreCase = true)
+    }.configureEach {
         dependsOn(copyComposeResources)
     }
 }
